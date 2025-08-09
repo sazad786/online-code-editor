@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Online Code Editor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h2>🌐 Online Code Editor (Travis + Monaco)</h2>
+
+    <select id="language">
+      <option value="71">Python</option>
+      <option value="62">Java</option>
+      <option value="54">C++</option>
+      <option value="63">JavaScript</option>
+    </select>
+
+    <div class="editor-output">
+      <!-- Left Column -->
+      <div class="left">
+        <div id="editor">print("Hello, Travis!")</div>
+        <button onclick="runCode()">Run Code</button>
+      </div>
+
+      <!-- Right Column -->
+      <div class="right">
+        <pre id="output">Output will appear here...</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monaco Editor Loader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.34.1/min/vs/loader.min.js"></script>
+  <script>
+    let editor;
+
+    const languageMap = {
+      71: 'python',
+      62: 'java',
+      54: 'cpp',
+      63: 'javascript'
+    };
+
+    require.config({
+      paths: {
+        vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.34.1/min/vs'
+      }
+    });
+
+    require(['vs/editor/editor.main'], function () {
+      editor = monaco.editor.create(document.getElementById('editor'), {
+        value: 'print("Hello, Travis!")',
+        language: 'python',
+        theme: 'vs-dark',
+        automaticLayout: true
+      });
+    });
+
+    document.getElementById("language").addEventListener("change", function () {
+      const langId = this.value;
+      monaco.editor.setModelLanguage(editor.getModel(), languageMap[langId]);
+    });
+
+    function runCode() {
+      const code = editor.getValue();
+      const langId = document.getElementById("language").value;
+
+      fetch("https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=false&wait=true", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-rapidapi-host": "judge0-ce.p.rapidapi.com",
+          "x-rapidapi-key": "97a7995f3bmsh6b8133296fd2a73p1e322cjsnad41104e0cc4"  // Replace with your real RapidAPI key
+        },
+        body: JSON.stringify({
+          source_code: code,
+          language_id: parseInt(langId)
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById("output").textContent =
+          data.stdout || data.stderr || data.compile_output || "No output.";
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById("output").textContent = "❌ Error running code.";
+      });
+    }
+
+    // Optional: Resize Monaco on window resize
+    window.addEventListener('resize', () => {
+      if (editor) editor.layout();
+    });
+  </script>
+</body>
+</html>
